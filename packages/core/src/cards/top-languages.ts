@@ -21,6 +21,26 @@ const CARD_PADDING = 25;
 const COMPACT_LAYOUT_BASE_HEIGHT = 90;
 const MAXIMUM_LANGS_COUNT = 20;
 
+/**
+ * Custom display names for programming languages.
+ * Keys are the original language identifiers (unchanged internally).
+ * Values are the names shown in the rendered card.
+ * Add more aliases here as needed.
+ */
+const languageAliases: Record<string, string> = {
+  "C++": "C++ & Unreal BP",
+};
+
+/**
+ * Returns the display name for a language, falling back to the original
+ * name when no alias is defined.
+ *
+ * @param name Original language name.
+ * @returns The display name to render.
+ */
+const getLangDisplayName = (name: string): string =>
+  languageAliases[name] ?? name;
+
 const NORMAL_LAYOUT_DEFAULT_LANGS_COUNT = 5;
 const COMPACT_LAYOUT_DEFAULT_LANGS_COUNT = 6;
 const DONUT_LAYOUT_DEFAULT_LANGS_COUNT = 5;
@@ -55,7 +75,9 @@ const getLongestLang = (
 ): Pick<Lang, "name" | "size" | "color"> =>
   arr.reduce<Pick<Lang, "name" | "size" | "color">>(
     (savedLang, lang) =>
-      lang.name.length > savedLang.name.length ? lang : savedLang,
+      getLangDisplayName(lang.name).length > getLangDisplayName(savedLang.name).length
+        ? lang
+        : savedLang,
     { name: "", size: 0, color: "" },
   );
 
@@ -264,7 +286,7 @@ const resolveLangColor = (lang: Lang): string => {
  * @param props Function properties.
  * @param props.width The card width
  * @param props.color Color of the programming language.
- * @param props.name Name of the programming language.
+ * @param props.displayName Display name of the programming language.
  * @param props.size Size of the programming language.
  * @param props.totalSize Total size of all languages.
  * @param props.statsFormat Stats format.
@@ -275,7 +297,7 @@ const resolveLangColor = (lang: Lang): string => {
 const createProgressTextNode = ({
   width,
   color,
-  name,
+  displayName,
   size,
   totalSize,
   statsFormat,
@@ -284,7 +306,7 @@ const createProgressTextNode = ({
 }: {
   width: number;
   color: string;
-  name: string;
+  displayName: string;
   size: number;
   totalSize: number;
   statsFormat: string;
@@ -301,7 +323,7 @@ const createProgressTextNode = ({
 
   return `
     <g class="stagger" style="animation-delay: ${staggerDelay}ms">
-      <text data-testid="lang-name" x="2" y="15" class="lang-name">${encodeHTML(name)}</text>
+      <text data-testid="lang-name" x="2" y="15" class="lang-name">${encodeHTML(displayName)}</text>
       ${hideValues ? "" : `<text x="${progressTextX}" y="34" class="lang-name">${encodeHTML(displayValue)}</text>`}
       ${createProgressNode({
         x: 0,
@@ -352,7 +374,7 @@ const createCompactLangNode = ({
     <g class="stagger" style="animation-delay: ${staggerDelay}ms">
       <circle cx="5" cy="6" r="5" fill="${color}" />
       <text data-testid="lang-name" x="15" y="10" class='lang-name'>
-        ${encodeHTML(lang.name)} ${hideProgress || hideValues ? "" : encodeHTML(displayValue)}
+        ${encodeHTML(getLangDisplayName(lang.name))} ${hideProgress || hideValues ? "" : encodeHTML(displayValue)}
       </text>
     </g>
   `;
@@ -469,7 +491,7 @@ const renderNormalLayout = (
     items: langs.map((lang, index) => {
       return createProgressTextNode({
         width,
-        name: lang.name,
+        displayName: getLangDisplayName(lang.name),
         color: lang.color || DEFAULT_LANG_COLOR,
         size: lang.size,
         totalSize: totalLanguageSize,
